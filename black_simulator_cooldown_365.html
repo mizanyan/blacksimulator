@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Black Simulator</title>
+  <style>
+    :root {
+      --bg: #0d0d0f;
+      --panel: #17171c;
+      --panel-2: #202028;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --border: #2c2c36;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top, #1b1b25 0%, #0d0d0f 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .game {
+      max-width: 1050px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 36px;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .badge {
+      padding: 10px 14px;
+      background: #111;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: rgba(23, 23, 28, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 14px;
+    }
+
+    .stat small {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat strong {
+      font-size: 22px;
+    }
+
+    .negative {
+      color: var(--danger);
+    }
+
+    .positive {
+      color: var(--accent);
+    }
+
+    .work-field {
+      width: 100%;
+      min-height: 150px;
+      border: 1px solid rgba(34, 197, 94, .55);
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at top, rgba(34,197,94,.16), transparent 65%),
+        linear-gradient(180deg, #173321, #102619);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 32px;
+      font-weight: 800;
+      box-shadow:
+        0 0 24px rgba(34,197,94,.12),
+        inset 0 0 28px rgba(34,197,94,.06);
+    }
+
+    .work-field span {
+      margin-top: 7px;
+      font-size: 16px;
+      font-weight: 500;
+      color: #bbf7d0;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    button.secondary {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 14px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button.secondary:hover,
+    .shop button:hover {
+      filter: brightness(1.12);
+    }
+
+    button.secondary:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    button.advance {
+      border-color: #7f1d1d;
+      background: #2a1215;
+    }
+
+
+    .button-note {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      line-height: 1.25;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .buff-active {
+      color: var(--warn);
+    }
+
+    .debug-controls {
+      display: none;
+    }
+
+    .debug-controls.visible {
+      display: grid;
+    }
+
+    .log {
+      height: 170px;
+      overflow: auto;
+      background: #101014;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .shop h2,
+    .inventory h2 {
+      margin-top: 0;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .item-name {
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .item-desc {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .shop button {
+      border: 0;
+      background: #2563eb;
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-weight: 800;
+      min-width: 96px;
+    }
+
+    .shop button:disabled {
+      background: #3f3f46;
+      color: #a1a1aa;
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    .inventory-list {
+      color: var(--muted);
+      padding-left: 18px;
+      min-height: 70px;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+
+    .shop button.shiny-button {
+      position: relative;
+      overflow: hidden;
+      color: #fff;
+      border: 2px solid rgba(255,255,255,.85);
+      text-shadow:
+        0 0 6px #fff,
+        0 0 12px #22d3ee,
+        0 0 18px #d946ef;
+      background: linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, violet, red);
+      background-size: 500% 500%;
+      animation:
+        rgbGlow 1.1s linear infinite,
+        shinyPulse .75s ease-in-out infinite alternate,
+        shinyShake 2.4s ease-in-out infinite;
+      box-shadow:
+        0 0 8px rgba(255,255,255,.95),
+        0 0 18px rgba(34,211,238,.9),
+        0 0 34px rgba(217,70,239,.85),
+        0 0 52px rgba(250,204,21,.55);
+      transform-origin: center;
+    }
+
+    .shop button.shiny-button::before {
+      content: "";
+      position: absolute;
+      top: -70%;
+      left: -80%;
+      width: 70%;
+      height: 240%;
+      background: linear-gradient(
+        120deg,
+        transparent 0%,
+        rgba(255,255,255,.15) 35%,
+        rgba(255,255,255,.95) 50%,
+        rgba(255,255,255,.15) 65%,
+        transparent 100%
+      );
+      transform: rotate(20deg);
+      animation: shinySweep 1.35s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .shop button.shiny-button::after {
+      content: "✦";
+      position: absolute;
+      right: 8px;
+      top: 3px;
+      font-size: 17px;
+      color: #fff;
+      text-shadow:
+        0 0 5px #fff,
+        0 0 11px #facc15,
+        0 0 18px #22d3ee;
+      animation: starTwinkle .55s infinite alternate;
+      pointer-events: none;
+    }
+
+    .shop button.shiny-button:disabled {
+      background: #3f3f46;
+      color: #a1a1aa;
+      text-shadow: none;
+      box-shadow: none;
+      animation: none;
+      border: 0;
+    }
+
+    .shop button.shiny-button:disabled::before,
+    .shop button.shiny-button:disabled::after {
+      display: none;
+    }
+
+    .shiny-item {
+      position: relative;
+      overflow: hidden;
+      border: 2px solid transparent;
+      background:
+        linear-gradient(var(--panel-2), var(--panel-2)) padding-box,
+        linear-gradient(120deg, red, orange, yellow, lime, cyan, blue, violet, red) border-box;
+      box-shadow:
+        0 0 14px rgba(250, 204, 21, .45),
+        0 0 28px rgba(217, 70, 239, .25),
+        inset 0 0 22px rgba(34, 211, 238, .10);
+      animation: shinyCardPulse 1.15s ease-in-out infinite alternate;
+    }
+
+    .shiny-item::before {
+      content: "RARO";
+      position: absolute;
+      top: 8px;
+      right: -28px;
+      padding: 3px 30px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #111;
+      background: #facc15;
+      transform: rotate(35deg);
+      box-shadow: 0 0 12px rgba(250,204,21,.75);
+      z-index: 1;
+    }
+
+    .shiny-item::after {
+      content: "✦ ✧ ✦";
+      position: absolute;
+      left: 12px;
+      bottom: 6px;
+      color: rgba(255,255,255,.8);
+      letter-spacing: 6px;
+      text-shadow:
+        0 0 8px #fff,
+        0 0 14px #22d3ee,
+        0 0 22px #d946ef;
+      animation: sparkleFloat 1.4s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes rgbGlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 500% 50%; }
+    }
+
+    @keyframes shinyPulse {
+      from {
+        filter: brightness(1.05) saturate(1.1);
+        transform: scale(1);
+      }
+      to {
+        filter: brightness(1.45) saturate(1.8);
+        transform: scale(1.08);
+      }
+    }
+
+    @keyframes shinyShake {
+      0%, 100% { rotate: 0deg; }
+      20% { rotate: -1.5deg; }
+      40% { rotate: 1.5deg; }
+      60% { rotate: -1deg; }
+      80% { rotate: 1deg; }
+    }
+
+    @keyframes shinySweep {
+      0% { left: -90%; }
+      55% { left: 125%; }
+      100% { left: 125%; }
+    }
+
+    @keyframes starTwinkle {
+      from {
+        opacity: .45;
+        transform: scale(.75) rotate(0deg);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1.35) rotate(25deg);
+      }
+    }
+
+    @keyframes shinyCardPulse {
+      from {
+        box-shadow:
+          0 0 14px rgba(250, 204, 21, .35),
+          0 0 28px rgba(217, 70, 239, .20),
+          inset 0 0 22px rgba(34, 211, 238, .08);
+      }
+      to {
+        box-shadow:
+          0 0 24px rgba(250, 204, 21, .75),
+          0 0 42px rgba(217, 70, 239, .45),
+          inset 0 0 30px rgba(34, 211, 238, .18);
+      }
+    }
+
+    @keyframes sparkleFloat {
+      from {
+        opacity: .35;
+        transform: translateY(0);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(-5px);
+      }
+    }
+
+
+    .pocket-counter {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border: 1px solid rgba(250, 204, 21, .45);
+      border-radius: 14px;
+      background:
+        linear-gradient(90deg, rgba(250,204,21,.10), rgba(34,211,238,.08), rgba(217,70,239,.10));
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: inset 0 0 18px rgba(255,255,255,.04);
+    }
+
+    .pocket-counter span {
+      color: #facc15;
+      text-shadow: 0 0 8px rgba(250,204,21,.75);
+    }
+
+    .shiny-celebration {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,0,128,.42), transparent 28%),
+        radial-gradient(circle at 80% 30%, rgba(0,255,255,.42), transparent 28%),
+        radial-gradient(circle at 50% 80%, rgba(250,204,21,.42), transparent 30%),
+        rgba(0,0,0,.42);
+      animation: celebrationBg .9s linear infinite;
+      transition: opacity .75s ease, visibility .75s ease;
+    }
+
+    .shiny-celebration.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .shiny-celebration.closing {
+      opacity: 0;
+      visibility: visible;
+      pointer-events: none;
+    }
+
+    .shiny-celebration-box {
+      position: relative;
+      padding: 32px 42px;
+      border-radius: 28px;
+      text-align: center;
+      color: #fff;
+      background:
+        linear-gradient(#111, #111) padding-box,
+        linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, violet, red) border-box;
+      border: 5px solid transparent;
+      box-shadow:
+        0 0 25px rgba(255,255,255,.95),
+        0 0 50px rgba(34,211,238,.85),
+        0 0 85px rgba(217,70,239,.85),
+        0 0 120px rgba(250,204,21,.65);
+      animation:
+        shinyBoxPop 1.15s ease-in-out infinite alternate,
+        shinyBoxRotate 2s ease-in-out infinite;
+    }
+
+    .shiny-celebration-title {
+      font-size: clamp(32px, 7vw, 78px);
+      font-weight: 1000;
+      line-height: .95;
+      letter-spacing: -2px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, red, orange, yellow, lime, cyan, blue, violet, red);
+      background-size: 400% 400%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: rgbGlow 1s linear infinite;
+      filter: drop-shadow(0 0 12px rgba(255,255,255,.9));
+    }
+
+    .shiny-celebration-subtitle {
+      margin-top: 14px;
+      font-size: clamp(15px, 2.2vw, 24px);
+      font-weight: 800;
+      color: #f4f4f5;
+      text-shadow:
+        0 0 8px #fff,
+        0 0 18px #22d3ee,
+        0 0 28px #d946ef;
+    }
+
+    .shiny-particle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: #fff;
+      box-shadow:
+        0 0 10px #fff,
+        0 0 20px #facc15,
+        0 0 30px #22d3ee;
+      animation: particleBurst 1.1s ease-out forwards;
+    }
+
+    @keyframes celebrationBg {
+      0% { filter: hue-rotate(0deg) saturate(1.2); }
+      100% { filter: hue-rotate(360deg) saturate(2); }
+    }
+
+    @keyframes shinyBoxPop {
+      from { transform: scale(.92); }
+      to { transform: scale(1.06); }
+    }
+
+    @keyframes shinyBoxRotate {
+      0%, 100% { rotate: -1deg; }
+      50% { rotate: 1deg; }
+    }
+
+    @keyframes particleBurst {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(.7);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--x), var(--y)) scale(1.7);
+      }
+    }
+
+    @media (max-width: 850px) {
+      .grid,
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        display: block;
+      }
+
+      .badge {
+        display: inline-block;
+        margin-top: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header>
+      <div>
+        <h1>Black Simulator</h1>
+        <div class="subtitle">Trabalhe automaticamente, peça adiantamento, compre coisa aleatória e nunca admita que foi má ideia.</div>
+      </div>
+      <div class="badge" id="statusBadge">Status: sobrevivendo</div>
+    </header>
+
+    <section class="stats">
+      <div class="stat">
+        <small>Saldo</small>
+        <strong id="money">R$ 0</strong>
+      </div>
+      <div class="stat">
+        <small>Ganho por segundo</small>
+        <strong id="perClick">R$ 1</strong>
+      </div>
+      <div class="stat">
+        <small>Dívida</small>
+        <strong id="debt">R$ 0</strong>
+      </div>
+      <div class="stat">
+        <small>Itens comprados</small>
+        <strong id="itemsBought">0</strong>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="work-field">
+          Trabalhando
+          <span id="workButtonGain">+R$ 1 por segundo</span>
+        </div>
+
+        <div class="actions">
+          <button class="secondary advance" id="advanceButton">Pedir adiantamento<br><span id="advancePreview">+R$ 50 / -R$ 75 depois</span></button>
+          <button class="secondary" id="sellVacationButton">Vender Férias<br><span class="button-note">você vendeu as férias, porém continua fazendo favores para colegas de trabalho</span></button>
+          <button class="secondary" id="payDebtButton">Pagar dívida</button>
+        </div>
+
+        <div class="log" id="log"></div>
+        <div class="pocket-counter">Pocket Monsters Shiny: <span id="pocketCounter">0</span></div>
+        <button class="secondary" id="tradePocketButton" style="width:100%;margin-top:10px;">Trocar 10 Pocket Monsters Shiny por 1 Shiny</button>
+      </div>
+
+      <div class="card shop">
+        <h2>Loja de Decisões Questionáveis</h2>
+        <div class="actions debug-controls" id="debugControls" style="margin-top:0;margin-bottom:14px;">
+          <button class="secondary" id="refreshShopButton">Atualizar Loja</button>
+          <button class="secondary" id="debugMoneyButton">+R$ 9.999 (DEBUG)</button>
+          <button class="secondary" id="debugShinyButton">+10 Pocket Monsters Shiny (DEBUG)</button>
+        </div>
+        <div id="shopItems"></div>
+
+        <div class="inventory">
+          <h2>Compras feitas</h2>
+          <ul class="inventory-list" id="inventory"></ul>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      Protótipo inicial. Objetivo informal: comprar tudo da loja para dobrar o ganho por segundo infinitamente.
+    </div>
+  </main>
+
+  <div class="shiny-celebration" id="shinyCelebration">
+    <div class="shiny-celebration-box" id="shinyCelebrationBox">
+      <div class="shiny-celebration-title">SHINY!</div>
+      <div class="shiny-celebration-subtitle">Você adquiriu um Pocket Monster Shiny! Porém ele não é mais forte que os normais, mas pelo menos você tem o prestígio de ter um!</div>
+      <div class="shiny-celebration-subtitle" style="font-size:14px;margin-top:12px;opacity:.75;">Clique em qualquer lugar para fechar</div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      money: 0,
+      debt: 0,
+      basePerClick: 1,
+      vacationBuffClicks: 0,
+      vacationCooldownClicks: 0,
+      workTicks: 0,
+      advanceCount: 0,
+      nextAdvanceMoney: 50,
+      nextAdvanceDebt: 75,
+      inventory: [],
+      currentShop: [],
+      pocketMonsters: 0
+    };
+
+    const itemPool = [
+      {
+        name: "Cabo USB reserva do reserva",
+        cost: 15,
+        rarity: "Comum",
+        desc: "Você não precisava, mas agora tem."
+      },
+      {
+        name: "Mini aspirador de teclado",
+        cost: 35,
+        rarity: "Incomum",
+        desc: "Funciona por 11 minutos. Depois vira decoração."
+      },
+      {
+        name: "Mousepad gigante para mesa pequena",
+        cost: 80,
+        rarity: "Raro",
+        desc: "Ocupa 87% do setup e 100% da mesa."
+      },
+      {
+        name: "Frete grátis psicológico",
+        cost: 120,
+        rarity: "Épico",
+        desc: "Você gastou mais para sentir que economizou."
+      },
+      {
+        name: "Air fryer secundária",
+        cost: 250,
+        rarity: "Lendário",
+        desc: "Porque uma só não dava conta da ansiedade."
+      },
+      {
+        name: "Ring light para reunião sem câmera",
+        cost: 95,
+        rarity: "Raro",
+        desc: "A iluminação está perfeita. A câmera continua desligada."
+      },
+      {
+        name: "Suporte articulado de celular",
+        cost: 45,
+        rarity: "Incomum",
+        desc: "Agora o celular fica parado enquanto você ignora notificações."
+      },
+      {
+        name: "Organizador para organizar organizadores",
+        cost: 70,
+        rarity: "Raro",
+        desc: "O caos agora tem compartimentos."
+      },
+      {
+        name: "Teclado mecânico barulhento",
+        cost: 180,
+        rarity: "Épico",
+        desc: "Produtividade igual. Barulho muito superior."
+      },
+      {
+        name: "Caneca térmica premium",
+        cost: 110,
+        rarity: "Épico",
+        desc: "Mantém o café quente até você esquecer que fez café."
+      },
+      {
+        name: "Assinatura anual de app aberto uma vez",
+        cost: 200,
+        rarity: "Lendário",
+        desc: "Você jura que vai usar na segunda-feira."
+      },
+      {
+        name: "Rádio velho que não funciona mais",
+        cost: 40,
+        desc: "O vendedor garantiu que era só trocar uma pecinha."
+      },
+      {
+        name: "Violão velho com duas cordas faltando",
+        cost: 85,
+        desc: "Você não sabe tocar violão, mas esse nunca foi o problema."
+      },
+      {
+        name: "Pistola de airsoft entupida",
+        cost: 130,
+        desc: "Não dispara, mas acompanha uma história enorme sobre como era boa antigamente."
+      },
+      {
+        name: "Nintendie 67 de segunda mão",
+        cost: 320,
+        desc: "Console clássico, três controles suspeitos e nenhum cabo compatível."
+      },
+      {
+        name: "TV de tubo sem controle remoto",
+        cost: 150,
+        desc: "Pesa 38 quilos e precisa de um tapa na lateral para ligar."
+      },
+      {
+        name: "Impressora usada sem cartucho",
+        cost: 90,
+        desc: "Uma oportunidade imperdível de descobrir por que alguém vendeu uma impressora."
+      },
+      {
+        name: "Caixa com 200 DVDs gravados",
+        cost: 65,
+        desc: "Metade não tem etiqueta. A outra metade está escrita com caneta permanente."
+      },
+      {
+        name: "Celular antigo com bateria estufada",
+        cost: 75,
+        desc: "O anúncio dizia 'ótimo para colecionador'. Você decidiu acreditar."
+      },
+      {
+        name: "Controle de videogame com drift",
+        cost: 55,
+        desc: "O personagem anda sozinho. Economiza esforço."
+      },
+      {
+        name: "Relógio digital que atrasa 8 minutos por dia",
+        cost: 35,
+        desc: "Tecnicamente ainda mostra a hora certa duas vezes por mês."
+      },
+      {
+        name: "Bicicleta ergométrica usada como cabide",
+        cost: 280,
+        desc: "Já vem treinada para segurar roupas."
+      },
+      {
+        name: "Projetor usado com uma mancha roxa",
+        cost: 240,
+        desc: "Cinema em casa, desde que o filme se passe permanentemente no pôr do sol."
+      },
+      {
+        name: "Guitarra de plástico sem o jogo",
+        cost: 70,
+        desc: "Você comprou primeiro. Agora só falta descobrir onde usar."
+      },
+      {
+        name: "HD externo de procedência duvidosa",
+        cost: 160,
+        desc: "500 GB de capacidade e uma quantidade desconhecida de arquivos misteriosos."
+      },
+      {
+        name: "Drone sem hélice reserva",
+        cost: 390,
+        desc: "Voou uma vez com o antigo dono. O pouso encerrou a carreira."
+      },
+      {
+        name: "Máquina de escrever emperrada",
+        cost: 120,
+        desc: "Perfeita para escrever até a letra R."
+      },
+      {
+        name: "Binóculo com uma lente riscada",
+        cost: 50,
+        desc: "Veja o mundo de perto e com um leve borrão permanente."
+      },
+      {
+        name: "Ventilador que só funciona na velocidade 3",
+        cost: 95,
+        desc: "As opções são furacão ou desligado."
+      },
+      {
+        name: "Karaokê portátil com microfone chiando",
+        cost: 145,
+        desc: "Sua voz nunca pareceu tão distante e eletricamente instável."
+      },
+      {
+        name: "Teclado musical com quatro teclas mudas",
+        cost: 175,
+        desc: "As músicas precisam ser adaptadas às limitações do instrumento."
+      },
+      {
+        name: "Arma BiS para personagem do JLA que deveria ser rework",
+        cost: 680,
+        desc: "Você investiu tudo no personagem. O rework continua sem data."
+      },
+      {
+        name: "Caixa de miojo quebrado",
+        cost: 28,
+        desc: "O sabor é o mesmo, mas agora vem em formato de farelo premium."
+      },
+      {
+        name: "Premium de jogo que você vai jogar por 1 hora",
+        cost: 160,
+        desc: "Você comprou 30 dias de benefícios para aproveitar exatamente 57 minutos."
+      },
+      {
+        name: "Conta starter de Gacha Flopado",
+        cost: 240,
+        desc: "Tem personagem limitado, servidor vazio e um futuro extremamente incerto."
+      },
+      {
+        name: "Skin lendária de personagem que você não usa",
+        cost: 190,
+        desc: "Agora você pode continuar não jogando com ele, mas com mais prestígio."
+      },
+      {
+        name: "Pacote fundador de MMO que fechou o servidor",
+        cost: 350,
+        desc: "Inclui título exclusivo, montaria rara e nenhuma forma de entrar no jogo."
+      },
+      {
+        name: "DLC cosmética para jogo single-player",
+        cost: 85,
+        desc: "Ninguém vai ver, mas você sabe que está usando."
+      },
+      {
+        name: "Passe de batalha faltando 2 dias para acabar",
+        cost: 120,
+        desc: "São 100 níveis de recompensa e 48 horas para reconsiderar suas escolhas."
+      },
+      {
+        name: "Moeda premium de jogo instalado ontem",
+        cost: 210,
+        desc: "Você ainda não sabe se gosta do jogo, mas já tem saldo na loja."
+      },
+      {
+        name: "Controle edição limitada com botão quebrado",
+        cost: 290,
+        desc: "É edição limitada. O funcionamento também é limitado."
+      },
+      {
+        name: "Servidor de Discord abandonado com 14 boosts",
+        cost: 130,
+        desc: "Todos saíram há meses, mas os emojis animados continuam excelentes."
+      },
+      {
+        name: "Curso de programação comprado em promoção",
+        cost: 75,
+        desc: "0% concluído, 100% de intenção de começar na próxima segunda-feira."
+      },
+      {
+        name: "Mouse gamer com 27 botões",
+        cost: 260,
+        desc: "Você usa clique esquerdo, clique direito e esqueceu o que os outros fazem."
+      },
+      {
+        name: "Teclado custom sem a tecla Espaço",
+        cost: 310,
+        desc: "A estética ficou impecável. Digitar virou conteúdo endgame."
+      },
+      {
+        name: "Cadeira gamer usada que range",
+        cost: 430,
+        desc: "Cada movimento produz um efeito sonoro exclusivo."
+      },
+      {
+        name: "Placa de vídeo para jogar em 720p",
+        cost: 890,
+        desc: "Desempenho sobrando, monitor faltando e orçamento desaparecido."
+      },
+      {
+        name: "Headset 7.1 com áudio só do lado esquerdo",
+        cost: 140,
+        desc: "Você escuta passos com precisão absoluta em 50% das direções."
+      },
+      {
+        name: "Pacote com 500 sleeves para 12 cartas",
+        cost: 65,
+        desc: "Proteção suficiente para uma coleção que você ainda pretende começar."
+      },
+      {
+        name: "Miniatura colecionável sem conhecer a franquia",
+        cost: 180,
+        desc: "Você não sabe quem é, mas aparentemente era a última unidade."
+      },
+      {
+        name: "Livro raro comprado para decorar estante",
+        cost: 150,
+        desc: "A lombada é excelente. O conteúdo permanece completamente preservado."
+      },
+      {
+        name: "SSD usado com 97% de vida útil segundo o vendedor",
+        cost: 330,
+        desc: "O vendedor não explicou 97% de qual vida."
+      },
+      {
+        name: "Celular reserva para o celular reserva",
+        cost: 520,
+        desc: "Preparado para uma emergência que exigiria perder dois celulares primeiro."
+      },
+      {
+        name: "Assinatura vitalícia de serviço beta",
+        cost: 270,
+        desc: "Vitalícia para você ou para a empresa. Descubra quem dura mais."
+      },
+      {
+        name: "Pacote de gemas para banner sem pity",
+        cost: 400,
+        desc: "A esperança é gratuita. As gemas definitivamente não."
+      },
+      {
+        name: "Conta secundária para fazer daily em dobro",
+        cost: 95,
+        desc: "Você transformou uma obrigação diária em duas obrigações diárias."
+      },
+      {
+        name: "Jogo em acesso antecipado abandonado pelos devs",
+        cost: 110,
+        desc: "A última atualização foi uma mensagem dizendo que grandes novidades estão chegando."
+      },
+      {
+        name: "Bundle de 38 jogos que você queria 1",
+        cost: 145,
+        desc: "Sua biblioteca cresceu. Seu tempo livre permaneceu exatamente igual."
+      },
+      {
+        name: "Console portátil para emular jogo que você já tem",
+        cost: 460,
+        desc: "Agora você pode configurar por seis horas para jogar durante vinte minutos."
+      },
+      {
+        name: "Figura de anime falsificada com rosto estranho",
+        cost: 55,
+        desc: "O personagem é reconhecível dependendo da distância e da iluminação."
+      },
+      {
+        name: "Cabo HDMI banhado a ouro emocional",
+        cost: 125,
+        desc: "A imagem continua digital, mas sua autoestima ganhou mais largura de banda."
+      },
+      {
+        name: "Pocket Monster Shiny",
+        cost: 999,
+        rarity: "Tier 99ABCD",
+        shiny: true,
+        desc: "Raríssimo. RGB absurdo. Poder prático: exatamente normal."
+      }
+    ];
+
+    const moneyEl = document.getElementById("money");
+    const debtEl = document.getElementById("debt");
+    const itemsBoughtEl = document.getElementById("itemsBought");
+    const perClickEl = document.getElementById("perClick");
+    const logEl = document.getElementById("log");
+    const shopItemsEl = document.getElementById("shopItems");
+    const inventoryEl = document.getElementById("inventory");
+    const statusBadge = document.getElementById("statusBadge");
+    const workButtonGainEl = document.getElementById("workButtonGain");
+    const pocketCounterEl = document.getElementById("pocketCounter");
+    const shinyCelebrationEl = document.getElementById("shinyCelebration");
+    const shinyCelebrationBoxEl = document.getElementById("shinyCelebrationBox");
+    const debugControlsEl = document.getElementById("debugControls");
+    const tradePocketButtonEl = document.getElementById("tradePocketButton");
+    const advancePreviewEl = document.getElementById("advancePreview");
+    const advanceButtonEl = document.getElementById("advanceButton");
+
+    function format(value) {
+      return "R$ " + Math.floor(value).toLocaleString("pt-BR");
+    }
+
+    function log(message) {
+      const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      logEl.innerHTML = `<div>[${time}] ${message}</div>` + logEl.innerHTML;
+    }
+
+    function update() {
+      moneyEl.textContent = format(state.money);
+      debtEl.textContent = format(state.debt);
+      itemsBoughtEl.textContent = state.inventory.length;
+      pocketCounterEl.textContent = state.pocketMonsters;
+      const effectivePerClick = getCurrentPerClick();
+      workButtonGainEl.textContent = `+${format(effectivePerClick)} por segundo`;
+      if (state.debt > 0) {
+        advanceButtonEl.disabled = true;
+        advancePreviewEl.textContent = `quite ${format(state.debt)} antes de pedir outro`;
+      } else {
+        advanceButtonEl.disabled = false;
+        advancePreviewEl.textContent = `+${format(state.nextAdvanceMoney)} / -${format(state.nextAdvanceDebt)} depois`;
+      }
+      perClickEl.textContent = format(effectivePerClick)
+        + (state.vacationBuffClicks > 0 ? ` (${state.vacationBuffClicks} segundos 2x)` : "")
+        + (state.vacationBuffClicks === 0 && state.vacationCooldownClicks > 0 ? ` (${state.vacationCooldownClicks} segundos até férias)` : "");
+
+      moneyEl.className = state.money < 0 ? "negative" : "positive";
+      debtEl.className = state.debt > 0 ? "negative" : "";
+      if (state.money < 0) {
+        statusBadge.textContent = "Status: negativado com confiança";
+      } else if (state.inventory.some(item => item.includes("Pocket Monster Shiny"))) {
+        statusBadge.textContent = "Status: dono de shiny inútil";
+      } else if (state.vacationBuffClicks > 0) {
+        statusBadge.textContent = "Status: férias vendidas";
+      } else if (state.debt > 0) {
+        statusBadge.textContent = "Status: vivendo no adiantamento";
+      } else {
+        statusBadge.textContent = "Status: sobrevivendo";
+      }
+
+      renderShop();
+      renderInventory();
+    }
+
+    function generateShop() {
+      const normalItems = itemPool.filter(item => !item.shiny);
+      const shuffled = [...normalItems].sort(() => Math.random() - 0.5);
+      const selected = shuffled.slice(0, 5);
+
+      if (Math.random() < 0.25) {
+        selected.push(itemPool.find(item => item.shiny));
+      }
+
+      state.currentShop = selected.map(item => ({ ...item, bought: false }));
+      log("A loja atualizou com novas decisões financeiras questionáveis.");
+    }
+
+    function renderShop() {
+      if (state.currentShop.length === 0 || state.currentShop.every(item => item.bought)) {
+        generateShop();
+      }
+
+      shopItemsEl.innerHTML = "";
+      state.currentShop.forEach((item, index) => {
+        const canBuy = state.money >= item.cost && !item.bought;
+        const div = document.createElement("div");
+        div.className = item.shiny ? "item shiny-item" : "item";
+        div.innerHTML = `
+          <div>
+            <div class="item-name">${item.name}${item.shiny ? ' <span style="color:#facc15;">Tier 99ABCD</span>' : ''}</div>
+            <div class="item-desc">${item.bought ? "Comprado. A loja só atualiza quando você comprar todo o resto." : item.desc}</div>
+          </div>
+          <button class="${item.shiny ? "shiny-button" : ""}" ${canBuy ? "" : "disabled"} onclick="buyItem(${index})">${item.bought ? "Comprado" : format(item.cost)}</button>
+        `;
+        shopItemsEl.appendChild(div);
+      });
+    }
+
+    function renderInventory() {
+      if (state.inventory.length === 0) {
+        inventoryEl.innerHTML = "<li>Nada ainda. A sanidade financeira permanece intacta.</li>";
+        return;
+      }
+
+      inventoryEl.innerHTML = state.inventory
+        .slice(-8)
+        .reverse()
+        .map(item => `<li>${item}</li>`)
+        .join("");
+    }
+
+    function playShinyCelebration() {
+      shinyCelebrationBoxEl.querySelectorAll(".shiny-particle").forEach(particle => particle.remove());
+      shinyCelebrationEl.classList.remove("closing");
+
+      const particleCount = 42;
+      for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement("div");
+        particle.className = "shiny-particle";
+        particle.style.left = "50%";
+        particle.style.top = "50%";
+        const angle = (Math.PI * 2 * i) / particleCount;
+        const distance = 180 + Math.random() * 220;
+        particle.style.setProperty("--x", `${Math.cos(angle) * distance}px`);
+        particle.style.setProperty("--y", `${Math.sin(angle) * distance}px`);
+        particle.style.animationDelay = `${Math.random() * 0.18}s`;
+        shinyCelebrationBoxEl.appendChild(particle);
+      }
+
+      shinyCelebrationEl.classList.add("active");
+    }
+
+    function closeShinyCelebration() {
+      if (!shinyCelebrationEl.classList.contains("active")) {
+        return;
+      }
+
+      shinyCelebrationEl.classList.add("closing");
+      shinyCelebrationEl.classList.remove("active");
+
+      setTimeout(() => {
+        shinyCelebrationEl.classList.remove("closing");
+        shinyCelebrationBoxEl.querySelectorAll(".shiny-particle").forEach(particle => particle.remove());
+      }, 750);
+    }
+
+    function buyItem(index) {
+      const item = state.currentShop[index];
+      if (!item || item.bought) {
+        return;
+      }
+
+      if (state.money < item.cost) {
+        log("Saldo insuficiente. Considerou pedir adiantamento, o que já é preocupante.");
+        return;
+      }
+
+      state.money -= item.cost;
+      item.bought = true;
+      state.inventory.push(item.name);
+
+      if (item.shiny) {
+        state.pocketMonsters += 1;
+        log("Você adquiriu um Pocket Monster Shiny! Porém ele não é mais forte que os normais, mas pelo menos você tem o prestígio de ter um!");
+        playShinyCelebration();
+      } else {
+        log(`Compra realizada: ${item.name}. Nenhum arrependimento detectado.`);
+      }
+
+      if (state.currentShop.every(shopItem => shopItem.bought)) {
+        state.basePerClick *= 2;
+        log(`Você comprou tudo da loja. Ganho base por segundo dobrado para ${format(state.basePerClick)}.`);
+        log("Reabastecendo com novas tentações...");
+        state.currentShop = [];
+      }
+
+      update();
+    }
+
+    function getCurrentPerClick() {
+      return state.basePerClick * (state.vacationBuffClicks > 0 ? 2 : 1);
+    }
+
+    function performAutomaticWork() {
+      state.money += getCurrentPerClick();
+      state.workTicks += 1;
+
+      if (state.vacationBuffClicks > 0) {
+        state.vacationBuffClicks -= 1;
+        if (state.vacationBuffClicks === 0) {
+          log("O efeito de Vender Férias acabou. As férias também.");
+        }
+      } else if (state.vacationCooldownClicks > 0) {
+        state.vacationCooldownClicks -= 1;
+        if (state.vacationCooldownClicks === 0) {
+          log("Você já pode vender as férias novamente. O RH não recomenda.");
+        }
+      }
+
+      if (state.workTicks % 25 === 0) {
+        log("Você trabalhou bastante automaticamente. Infelizmente, a loja continua aberta.");
+      }
+
+      update();
+    }
+
+    setInterval(performAutomaticWork, 1000);
+
+    document.getElementById("advanceButton").addEventListener("click", () => {
+      if (state.debt > 0) {
+        log(`Você ainda tem ${format(state.debt)} de dívida. Pague o adiantamento anterior antes de pedir outro.`);
+        update();
+        return;
+      }
+
+      const received = state.nextAdvanceMoney;
+      const addedDebt = state.nextAdvanceDebt;
+
+      state.money += received;
+      state.debt += addedDebt;
+      state.advanceCount += 1;
+
+      log(`Adiantamento recebido: +${format(received)}. Dívida futura: +${format(addedDebt)}. O próximo adiantamento dobra.`);
+      state.nextAdvanceMoney *= 2;
+      state.nextAdvanceDebt *= 2;
+      update();
+    });
+
+    document.getElementById("sellVacationButton").addEventListener("click", () => {
+      if (state.vacationBuffClicks > 0) {
+        log(`Você já vendeu as férias. Ainda restam ${state.vacationBuffClicks} segundos com ganho 2x.`);
+        return;
+      }
+
+      if (state.vacationCooldownClicks > 0) {
+        log(`Você precisa trabalhar mais ${state.vacationCooldownClicks} segundos antes de vender as férias novamente.`);
+        return;
+      }
+
+      state.vacationBuffClicks = 100;
+      state.vacationCooldownClicks = 365;
+      log("Você vendeu as férias. Próximos 100 segundos rendem 2x. Depois disso, serão necessários 365 segundos para vender de novo.");
+      log("você vendeu as férias, porém continua fazendo favores para colegas de trabalho");
+      update();
+    });
+
+    document.getElementById("refreshShopButton").addEventListener("click", () => {
+      generateShop();
+      log("Você atualizou a loja manualmente.");
+      update();
+    });
+
+    document.getElementById("debugMoneyButton").addEventListener("click", () => {
+      state.money += 9999;
+      log("DEBUG: +R$ 9.999 adicionados ao saldo.");
+      update();
+    });
+
+    document.getElementById("debugShinyButton").addEventListener("click", () => {
+      state.pocketMonsters += 10;
+      log("DEBUG: +10 Pocket Monsters Shiny adicionados.");
+      update();
+    });
+
+    document.getElementById("payDebtButton").addEventListener("click", () => {
+      if (state.debt <= 0) {
+        log("Não há dívida para pagar. Situação rara.");
+        return;
+      }
+
+      if (state.money <= 0) {
+        log("Você tentou pagar a dívida sem dinheiro. O banco achou engraçado.");
+        return;
+      }
+
+      const payment = Math.min(state.money, state.debt);
+      state.money -= payment;
+      state.debt -= payment;
+
+      log(`Você pagou ${format(payment)} da dívida. Restante: ${format(state.debt)}.`);
+      update();
+    });
+
+    let cheatBuffer = "";
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key.length !== 1) {
+        return;
+      }
+
+      cheatBuffer = (cheatBuffer + event.key.toLowerCase()).slice(-7);
+
+      if (cheatBuffer === "wgs top") {
+        debugControlsEl.classList.toggle("visible");
+        log(debugControlsEl.classList.contains("visible")
+          ? "Modo debug ativado."
+          : "Modo debug escondido.");
+      }
+    });
+
+    tradePocketButtonEl.addEventListener("click", () => {
+      if (state.pocketMonsters < 10) {
+        log(`Você precisa de 10 Pocket Monsters Shiny para trocar. Atualmente você tem ${state.pocketMonsters}.`);
+        return;
+      }
+
+      state.pocketMonsters -= 9;
+      log("você trocou todo o seu time de pocket monster por outro pocket monster shiny, porém ele não é mais forte que os anteriores, tudo pelo prestigio!");
+      playShinyCelebration();
+      update();
+    });
+
+    shinyCelebrationEl.addEventListener("click", closeShinyCelebration);
+
+    log("Bem-vindo ao Black Simulator. O trabalho agora é automático: +R$ 1 por segundo.");
+    update();
+  </script>
+</body>
+</html>
